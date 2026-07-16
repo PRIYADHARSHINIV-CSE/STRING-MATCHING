@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>String Matching Visualizer</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Segoe UI,sans-serif;
+}
+
+body{
+background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+min-height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+padding:30px;
+color:white;
+}
+
+.container{
+
+width:900px;
+background:#1d1d2e;
+border-radius:20px;
+padding:30px;
+box-shadow:0 0 25px rgba(0,255,255,.3);
+
+}
+
+h1{
+text-align:center;
+margin-bottom:20px;
+color:#00e5ff;
+}
+
+input{
+
+width:100%;
+padding:14px;
+margin-top:10px;
+margin-bottom:15px;
+border:none;
+border-radius:10px;
+font-size:16px;
+background:#2b2b45;
+color:white;
+
+}
+
+.buttons{
+display:flex;
+gap:15px;
+margin-bottom:20px;
+}
+
+button{
+
+flex:1;
+padding:14px;
+border:none;
+border-radius:10px;
+font-size:16px;
+cursor:pointer;
+transition:.3s;
+
+}
+
+.search{
+
+background:#00c853;
+color:white;
+
+}
+
+.search:hover{
+
+background:#00e676;
+transform:scale(1.05);
+
+}
+
+.clear{
+
+background:#ff1744;
+color:white;
+
+}
+
+.clear:hover{
+
+background:#ff4569;
+transform:scale(1.05);
+
+}
+
+table{
+
+width:100%;
+border-collapse:collapse;
+margin-top:20px;
+
+}
+
+th{
+
+background:#00acc1;
+padding:12px;
+
+}
+
+td{
+
+padding:12px;
+text-align:center;
+background:#2f2f48;
+
+}
+
+.result{
+
+margin-top:25px;
+
+}
+
+.card{
+
+background:#2b2b45;
+padding:15px;
+margin-top:15px;
+border-left:5px solid cyan;
+border-radius:10px;
+
+}
+
+.highlight{
+
+color:#00ff9d;
+font-weight:bold;
+
+}
+
+.footer{
+
+text-align:center;
+margin-top:25px;
+color:#aaa;
+
+}
+
+</style>
+
+</head>
+<body>
+
+<div class="container">
+
+<h1>🔍 String Matching Algorithms</h1>
+
+<input type="text" id="text" placeholder="Enter Text">
+
+<input type="text" id="pattern" placeholder="Enter Pattern">
+
+<div class="buttons">
+
+<button class="search" onclick="runAlgorithms()">Search</button>
+
+<button class="clear" onclick="clearAll()">Clear</button>
+
+</div>
+
+<table>
+
+<tr>
+
+<th>Algorithm</th>
+
+<th>Matches</th>
+
+<th>Comparisons</th>
+
+<th>Time (ms)</th>
+
+</tr>
+
+<tbody id="tableBody">
+
+</tbody>
+
+</table>
+
+<div class="result" id="details"></div>
+
+<div class="footer">
+
+Designed for DAA Lab 🚀
+
+</div>
+
+</div>
+
+<script>
+
+function naive(text,pattern){
+
+let matches=[];
+let comp=0;
+
+for(let i=0;i<=text.length-pattern.length;i++){
+
+let j=0;
+
+while(j<pattern.length){
+
+comp++;
+
+if(text[i+j]!=pattern[j])
+break;
+
+j++;
+
+}
+
+if(j==pattern.length)
+matches.push(i);
+
+}
+
+return {matches,comp};
+
+}
+
+function computeLPS(pattern){
+
+let lps=new Array(pattern.length).fill(0);
+
+let len=0;
+let i=1;
+
+while(i<pattern.length){
+
+if(pattern[i]==pattern[len]){
+
+len++;
+lps[i]=len;
+i++;
+
+}
+
+else{
+
+if(len!=0)
+len=lps[len-1];
+
+else{
+
+lps[i]=0;
+i++;
+
+}
+
+}
+
+}
+
+return lps;
+
+}
+
+function kmp(text,pattern){
+
+let lps=computeLPS(pattern);
+
+let i=0,j=0;
+
+let matches=[];
+let comp=0;
+
+while(i<text.length){
+
+comp++;
+
+if(pattern[j]==text[i]){
+
+i++;
+j++;
+
+}
+
+if(j==pattern.length){
+
+matches.push(i-j);
+
+j=lps[j-1];
+
+}
+
+else if(i<text.length && pattern[j]!=text[i]){
+
+if(j!=0)
+j=lps[j-1];
+
+else
+i++;
+
+}
+
+}
+
+return {matches,comp};
+
+}
+
+function rabin(text,pattern){
+
+let d=256;
+let q=101;
+
+let n=text.length;
+let m=pattern.length;
+
+let h=1;
+
+for(let i=0;i<m-1;i++)
+h=(h*d)%q;
+
+let p=0,t=0;
+
+let matches=[];
+let comp=0;
+
+for(let i=0;i<m;i++){
+
+p=(d*p+pattern.charCodeAt(i))%q;
+t=(d*t+text.charCodeAt(i))%q;
+
+}
+
+for(let s=0;s<=n-m;s++){
+
+if(p==t){
+
+let k=0;
+
+for(k=0;k<m;k++){
+
+comp++;
+
+if(text[s+k]!=pattern[k])
+break;
+
+}
+
+if(k==m)
+matches.push(s);
+
+}
+
+if(s<n-m){
+
+t=(d*(t-text.charCodeAt(s)*h)+text.charCodeAt(s+m))%q;
+
+if(t<0)
+t+=q;
+
+}
+
+}
+
+return {matches,comp};
+
+}
+
+function measure(func,text,pattern){
+
+let start=performance.now();
+
+let result=func(text,pattern);
+
+let end=performance.now();
+
+result.time=(end-start).toFixed(4);
+
+return result;
+
+}
+
+function runAlgorithms(){
+
+let text=document.getElementById("text").value;
+
+let pattern=document.getElementById("pattern").value;
+
+if(text==""||pattern==""){
+
+alert("Please enter both Text and Pattern");
+
+return;
+
+}
+
+let n=measure(naive,text,pattern);
+let k=measure(kmp,text,pattern);
+let r=measure(rabin,text,pattern);
+
+let body=document.getElementById("tableBody");
+
+body.innerHTML=`
+
+<tr>
+
+<td>Naive</td>
+
+<td>${n.matches}</td>
+
+<td>${n.comp}</td>
+
+<td>${n.time}</td>
+
+</tr>
+
+<tr>
+
+<td>KMP</td>
+
+<td>${k.matches}</td>
+
+<td>${k.comp}</td>
+
+<td>${k.time}</td>
+
+</tr>
+
+<tr>
+
+<td>Rabin-Karp</td>
+
+<td>${r.matches}</td>
+
+<td>${r.comp}</td>
+
+<td>${r.time}</td>
+
+</tr>
+
+`;
+
+document.getElementById("details").innerHTML=`
+
+<div class="card">
+
+<h3>📄 Text</h3>
+
+<p>${text}</p>
+
+</div>
+
+<div class="card">
+
+<h3>🎯 Pattern</h3>
+
+<p>${pattern}</p>
+
+</div>
+
+<div class="card">
+
+<h3>🏆 Best Algorithm</h3>
+
+<p class="highlight">
+
+${bestAlgorithm(n,k,r)}
+
+</p>
+
+</div>
+
+`;
+
+}
+
+function bestAlgorithm(a,b,c){
+
+let arr=[
+
+{name:"Naive",time:parseFloat(a.time)},
+
+{name:"KMP",time:parseFloat(b.time)},
+
+{name:"Rabin-Karp",time:parseFloat(c.time)}
+
+];
+
+arr.sort((x,y)=>x.time-y.time);
+
+return arr[0].name+" ("+arr[0].time+" ms)";
+
+}
+
+function clearAll(){
+
+document.getElementById("text").value="";
+
+document.getElementById("pattern").value="";
+
+document.getElementById("tableBody").innerHTML="";
+
+document.getElementById("details").innerHTML="";
+
+}
+
+</script>
+
+</body>
+</html>
